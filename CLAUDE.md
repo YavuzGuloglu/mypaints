@@ -1,8 +1,7 @@
-# mypaints: Reyhan Kaya's gallery
+# mypaints: a living art gallery
 
-Portfolio site for the artist Reyhan Kaya (painting, sculpture, stained glass),
-built by Yavuz as a surprise. Yavuz often writes from his phone, without a local
-checkout.
+Portfolio site for an artist (painting, sculpture, stained glass). Yavuz maintains
+it and often writes from his phone, without a local checkout.
 
 ## Working with Yavuz
 - Reply in Turkish, short and plain. Site text stays in English unless he asks.
@@ -17,9 +16,10 @@ checkout.
 - Photos go in `public/works/` and are referenced as `/works/name.jpg`. Confirm the
   file really exists in the repo before setting `image`. Resize to about 2400px on
   the long side, and keep the original colours.
-- Never invent facts about Reyhan or her works. Keep `[brackets]` until Yavuz gives
+- Never invent facts about the artist or her works. Keep `[brackets]` until Yavuz gives
   the real text.
 - Never present other artists' work as hers. Shader scenes are placeholders.
+- Yavuz removed the artist's name from the README. Don't add it back there or here.
 
 ## Design rules
 - The antique gold frame hugs the screen edges and never changes while scrolling.
