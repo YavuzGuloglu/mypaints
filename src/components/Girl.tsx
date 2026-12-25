@@ -20,7 +20,10 @@ export default function Girl() {
   const armB = useRef<SVGGElement>(null);
   const body = useRef<SVGGElement>(null);
   const hair = useRef<SVGPathElement>(null);
+  const lock = useRef<SVGPathElement>(null);
   const skirt = useRef<SVGPathElement>(null);
+  const folds = useRef<SVGPathElement>(null);
+  const strap = useRef<SVGPathElement>(null);
 
   useEffect(() => {
     let raf = 0;
@@ -51,15 +54,25 @@ export default function Girl() {
 
       // wind in hair and dress
       const w = Math.sin(t * 1.7) * 3 + Math.sin(t * 3.1) * 1.5;
+      // long loose waves down the back, and one lock over the shoulder
       hair.current?.setAttribute(
         'd',
-        `M44 22 C30 22 26 36 27 50 C${22 + w} 64 ${14 + w} 74 ${10 + w * 1.6} 82 C${20 + w} 80 ${28 + w * 0.6} 72 33 62 C36 54 40 44 46 40 Z`,
+        `M52 13 C38 11 32 21 33 33 C34 42 ${28 + w * 0.2} 47 ${28 + w * 0.3} 55 C${28 + w * 0.4} 61 ${21 + w * 0.6} 63 ${23 + w * 0.8} 70 C${24 + w * 0.9} 74 ${19 + w} 76 ${20 + w * 1.1} 81 C${24 + w} 82 ${27 + w * 0.8} 80 ${28 + w * 0.8} 77 C${29 + w * 0.8} 81 ${28 + w * 0.8} 84 ${30 + w * 0.8} 86 C${35 + w * 0.5} 83 ${34 + w * 0.4} 77 ${39 + w * 0.2} 73 C46 64 48 52 50 40 Z`,
+      );
+      lock.current?.setAttribute(
+        'd',
+        `M43 27 C41 38 46 44 44 52 C42 59 ${46 + w * 0.2} 63 ${44 + w * 0.3} 71 C${47 + w * 0.3} 70 ${49 + w * 0.2} 68 50 64 C52 57 48 51 49 44 C50 38 49 32 50 27 Z`,
       );
       const sw = Math.sin(t * 1.9) * 2 + s * 2 * walking;
       skirt.current?.setAttribute(
         'd',
-        `M38 60 C34 84 ${27 + sw * 0.4} 122 ${22 + sw} 146 C40 ${151 + sw * 0.3} 62 ${151 - sw * 0.3} ${80 + sw} 144 C${73 + sw * 0.4} 120 66 86 62 60 Z`,
+        `M41 92 C36 112 ${27 + sw * 0.4} 142 ${20 + sw} 167 C32 ${173 + sw * 0.3} 42 ${168 - sw * 0.2} 51 172 C62 ${174 - sw * 0.3} 72 169 ${82 + sw} 166 C${76 + sw * 0.4} 140 67 112 61 92 Z`,
       );
+      folds.current?.setAttribute(
+        'd',
+        `M45 98 C42 120 ${36 + sw * 0.5} 144 ${32 + sw} 168 M51 98 C51 122 ${50 + sw * 0.5} 146 ${49 + sw} 169 M57 98 C61 120 ${64 + sw * 0.5} 144 ${68 + sw} 167`,
+      );
+      strap.current?.setAttribute('d', `M56 95 C58 106 ${57 + sw * 0.5} 118 ${58 + sw} 132`);
 
       const el = root.current;
       if (el) {
@@ -84,16 +97,26 @@ export default function Girl() {
         <defs>
           <filter id="brushy" x="-20%" y="-20%" width="140%" height="140%">
             <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="4" result="n" />
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="1.2" />
           </filter>
-          <linearGradient id="coat" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#7a3f1d" />
-            <stop offset="0.55" stopColor="#c0772d" />
-            <stop offset="1" stopColor="#e0a24a" />
+          <linearGradient id="linen" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#b79c6c" />
+            <stop offset="0.5" stopColor="#e6d3a6" />
+            <stop offset="1" stopColor="#f6e9c8" />
+          </linearGradient>
+          <linearGradient id="corset" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#3a2024" />
+            <stop offset="0.6" stopColor="#64403f" />
+            <stop offset="1" stopColor="#7d5550" />
+          </linearGradient>
+          <linearGradient id="waves" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#3d2119" />
+            <stop offset="0.55" stopColor="#5a3020" />
+            <stop offset="1" stopColor="#87522f" />
           </linearGradient>
           <linearGradient id="skin" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#c98a6c" />
-            <stop offset="1" stopColor="#f0c2a2" />
+            <stop offset="0" stopColor="#d3987b" />
+            <stop offset="1" stopColor="#f6cfb4" />
           </linearGradient>
           <radialGradient id="shadow">
             <stop offset="0" stopColor="rgba(0,0,0,0.45)" />
@@ -105,50 +128,83 @@ export default function Girl() {
           <g ref={body}>
             {/* back arm */}
             <g ref={armB}>
-              <path d="M48 64 C46 80 46 92 47 104" stroke="#8c4a22" strokeWidth="8" strokeLinecap="round" fill="none" />
-              <circle cx="47" cy="106" r="4" fill="#b87a5e" />
+              <path d="M50 64 C48 80 48 92 49 104" stroke="#c48a6e" strokeWidth="6" strokeLinecap="round" fill="none" />
+              <circle cx="49" cy="106" r="3.4" fill="#c48a6e" />
             </g>
-            {/* back leg */}
+            {/* legs, mostly hidden by the long skirt */}
             <g ref={legB}>
-              <path d="M50 112 L50 150" stroke="#3b2a2a" strokeWidth="8" strokeLinecap="round" />
+              <path d="M50 112 L50 150" stroke="#8d6552" strokeWidth="6" strokeLinecap="round" />
               <g ref={shinB}>
-                <path d="M50 150 L50 186" stroke="#2c2024" strokeWidth="6.5" strokeLinecap="round" />
-                <path d="M46 184 C46 192 52 194 61 193 C62 189 57 187 53 186 Z" fill="#2a1a14" />
+                <path d="M50 150 L50 186" stroke="#2c1a18" strokeWidth="7" strokeLinecap="round" />
+                <path d="M46 184 C46 192 52 194 61 193 C62 189 57 187 53 186 Z" fill="#22130f" />
+              </g>
+            </g>
+            <g ref={legF}>
+              <path d="M51 112 L51 150" stroke="#a87a63" strokeWidth="6" strokeLinecap="round" />
+              <g ref={shinF}>
+                <path d="M51 150 L51 186" stroke="#40261f" strokeWidth="7" strokeLinecap="round" />
+                <path d="M47 184 C47 192 53 194 63 193 C64 189 59 187 54 186 Z" fill="#331d17" />
               </g>
             </g>
             {/* hair behind */}
-            <path ref={hair} fill="#4a2416" />
-            {/* coat dress */}
-            <path ref={skirt} fill="url(#coat)" />
-            <path d="M40 62 C42 74 44 90 44 112" stroke="#f3d79b" strokeOpacity="0.35" strokeWidth="2" fill="none" />
-            {/* front leg */}
-            <g ref={legF}>
-              <path d="M51 112 L51 150" stroke="#4a3434" strokeWidth="8" strokeLinecap="round" />
-              <g ref={shinF}>
-                <path d="M51 150 L51 186" stroke="#3a2a2e" strokeWidth="6.5" strokeLinecap="round" />
-                <path d="M47 184 C47 192 53 194 63 193 C64 189 59 187 54 186 Z" fill="#3a2418" />
-              </g>
-            </g>
-            {/* collar */}
-            <path d="M40 58 C46 64 56 64 62 58 L60 54 C54 57 47 57 42 54 Z" fill="#efe4cf" />
-            {/* head */}
-            <path d="M50 52 L50 44" stroke="#d9a283" strokeWidth="7" />
+            <path ref={hair} fill="url(#waves)" />
+            {/* neck and shoulders */}
+            <path d="M47 42 L47 53 C43 55 40 57 40 62 L62 66 C63 60 60 56 56 53 L56 42 Z" fill="url(#skin)" />
+            {/* long linen skirt */}
+            <path ref={skirt} fill="url(#linen)" />
+            <path ref={folds} stroke="#9c8052" strokeOpacity="0.5" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+            {/* brocade corset */}
+            <path d="M41 56 L45 56 C46 61 51 64 57 63 L58 57 L61 58 C61 62 65 68 64 75 C63 83 60 88 61 96 L54 100 L41 96 C42 84 39 72 41 56 Z" fill="url(#corset)" />
+            <path d="M46 68 l3 3 M52 74 l3 -3 M45 80 l3 2 M52 86 l3 -2 M57 78 l2 2 M48 90 l2 -2" stroke="#2c161b" strokeOpacity="0.7" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M59 64 C61 75 57 86 57 97" stroke="#d9c4a0" strokeWidth="0.9" strokeDasharray="1.4 1.6" fill="none" />
+            {/* wide leather belt with its hanging end */}
+            <path ref={strap} stroke="#2a1713" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+            <path d="M40.5 90 C47 93 55 93 61.5 90 L62 96 C55 99 47 99 40 96 Z" fill="#2a1713" />
+            <circle cx="56" cy="94.5" r="3" fill="#4a2f22" stroke="#a88148" strokeWidth="0.9" />
+            <path d="M43 94 h0.1 M46.5 95 h0.1 M50 95.4 h0.1" stroke="#c9a566" strokeWidth="1.4" strokeLinecap="round" />
+            {/* choker */}
+            <path d="M46.6 50 C50 52.4 54 52.4 56.6 50" stroke="#2a1713" strokeWidth="1.3" fill="none" />
+            {/* face in three-quarter profile */}
             <path
-              d="M38 32 C38 20 46 14 54 15 C63 16 67 24 66 31 C68 33 69 35 67 37 C66 39 65 41 65 43 C63 48 56 50 50 48 C42 46 38 40 38 32 Z"
+              d="M40 30 C40 19 47 14 55 15 C62 16 65 22 65 28 C65.4 30 66 31 67.6 34 C68 35.4 66.4 35.8 65.6 36 C66.4 37.4 66.6 38.6 65.6 39.6 C66 41 65.4 42 64.8 43 C64 46.6 59 48.6 54 47 C46 45 40 39 40 30 Z"
               fill="url(#skin)"
             />
-            <circle cx="60" cy="30" r="1.3" fill="#2a1712" />
-            <path d="M60 39 C62 40 63 40 64 39" stroke="#a5523e" strokeWidth="1.1" fill="none" strokeLinecap="round" />
-            <circle cx="58" cy="36" r="2.6" fill="#e58f7d" opacity="0.45" />
-            {/* hair top and fringe */}
-            <path d="M36 32 C34 16 48 10 58 13 C64 15 67 20 66 25 C60 21 54 22 50 26 C47 30 44 34 40 38 Z" fill="#5a2c1a" />
+            <path d="M60.4 40.2 C62 41.2 64 41 65.4 39.6" stroke="#a84f49" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+            <circle cx="57" cy="37.6" r="3" fill="#e5836f" opacity="0.4" />
+            {/* hair top, short fringe */}
+            <path d="M40 38 C34 22 42 11 54 12 C62 12.6 66.4 18 66 25 L63.6 23.6 L62 26 L59.6 23.8 L57.4 26.4 L54.6 24.4 C52 27 50 30 49 35 C47 38 43 40 40 38 Z" fill="#472619" />
+            <path d="M43 21 C46 16 52 14.6 58 16" stroke="#87553a" strokeOpacity="0.7" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+            <path ref={lock} fill="url(#waves)" />
+            {/* oval sunglasses */}
+            <path d="M48 30 L57 30.4" stroke="#1d1112" strokeWidth="1.5" />
+            <ellipse cx="59.4" cy="31" rx="4" ry="2.7" fill="#1d1112" />
+            <ellipse cx="65.6" cy="31" rx="1.7" ry="2.4" fill="#1d1112" />
+            <path d="M57.6 30 L59.6 29.4" stroke="#b98d7c" strokeWidth="0.8" strokeLinecap="round" />
+            {/* gold hoop */}
+            <ellipse cx="50.4" cy="41.6" rx="1.7" ry="2.8" fill="none" stroke="#dcab4c" strokeWidth="1.2" />
             {/* beret */}
-            <path d="M34 20 C34 10 50 5 62 9 C70 12 70 17 64 19 C54 21 44 22 34 20 Z" fill="#9e1f2b" />
-            <path d="M56 6 L57 2" stroke="#9e1f2b" strokeWidth="2" strokeLinecap="round" />
+            <g className="beret">
+              <path d="M36 21 C34 10 49 4 61 8 C70 11 70 17 64 18.6 C54 19 45 21 36 21 Z" fill="#9e1f2b" />
+              <path d="M56 5.6 L57 2" stroke="#9e1f2b" strokeWidth="2" strokeLinecap="round" />
+            </g>
+            {/* PREVIEW-HAT */}
+            <g className="hat" display="none">
+              <path d="M38 19 C37 7 42 1 50 4 C56 0.6 64 4 64 17 Z" fill="#744636" />
+              <path d="M37.6 13 C46 16.6 56 16.4 63.6 12.4 L64.4 18 C55 21 46 21 37.8 19.6 Z" fill="#3f221b" />
+              <path d="M22 25 C29 16.6 42 17 52 16.6 C63 16 73 14.4 82 19 C76 24.6 63 22.8 52 22.6 C42 22.4 31 28 22 25 Z" fill="#5f3729" />
+              <path d="M26 23 C34 18.6 44 18.8 53 18.4" stroke="#8d5a45" strokeWidth="1" fill="none" strokeLinecap="round" />
+            </g>
+            {/* PREVIEW-END */}
+            {/* shoulder bag */}
+            <path d="M46 57 C40 64 36 71 35 79 M48 57 C46 66 44 73 43 79" stroke="#241311" strokeWidth="1.4" fill="none" />
+            <path d="M32 79 C36 77 41 77 45 79 L47 90 C42 92.6 34 92.6 28 90 Z" fill="#33201d" />
+            <path d="M33 81.6 C37 80.2 41 80.2 44.4 81.6" stroke="#8a6252" strokeWidth="1" fill="none" />
+            <circle cx="39" cy="83.6" r="1" fill="#d6a850" />
             {/* front arm with a paintbrush */}
             <g ref={armF}>
-              <path d="M52 64 C54 80 55 92 56 104" stroke="#b56a2c" strokeWidth="8" strokeLinecap="round" fill="none" />
-              <circle cx="56.5" cy="106" r="4" fill="#e7b291" />
+              <path d="M51 61 C51 78 53 92 56 104" stroke="#f0c5a8" strokeWidth="5" strokeLinecap="round" fill="none" />
+              <path d="M54.6 100 L58.4 99.6" stroke="#8fb35a" strokeWidth="1.1" />
+              <circle cx="56.5" cy="106" r="3.5" fill="#f0c5a8" />
               <path d="M55 108 L70 92" stroke="#5c3a1e" strokeWidth="2.2" strokeLinecap="round" />
               <path d="M69 93 L74 87" stroke="#2b5fb0" strokeWidth="3.2" strokeLinecap="round" />
             </g>
