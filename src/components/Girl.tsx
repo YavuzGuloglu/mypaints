@@ -87,9 +87,9 @@ export default function Girl() {
             <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" />
           </filter>
           <linearGradient id="coat" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#6e1119" />
-            <stop offset="0.55" stopColor="#b3202c" />
-            <stop offset="1" stopColor="#d9483f" />
+            <stop offset="0" stopColor="#7a3f1d" />
+            <stop offset="0.55" stopColor="#c0772d" />
+            <stop offset="1" stopColor="#e0a24a" />
           </linearGradient>
           <linearGradient id="skin" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#c98a6c" />
@@ -105,7 +105,7 @@ export default function Girl() {
           <g ref={body}>
             {/* back arm */}
             <g ref={armB}>
-              <path d="M48 64 C46 80 46 92 47 104" stroke="#7a141d" strokeWidth="8" strokeLinecap="round" fill="none" />
+              <path d="M48 64 C46 80 46 92 47 104" stroke="#8c4a22" strokeWidth="8" strokeLinecap="round" fill="none" />
               <circle cx="47" cy="106" r="4" fill="#b87a5e" />
             </g>
             {/* back leg */}
@@ -147,7 +147,7 @@ export default function Girl() {
             <path d="M56 6 L57 2" stroke="#9e1f2b" strokeWidth="2" strokeLinecap="round" />
             {/* front arm with a paintbrush */}
             <g ref={armF}>
-              <path d="M52 64 C54 80 55 92 56 104" stroke="#a81d29" strokeWidth="8" strokeLinecap="round" fill="none" />
+              <path d="M52 64 C54 80 55 92 56 104" stroke="#b56a2c" strokeWidth="8" strokeLinecap="round" fill="none" />
               <circle cx="56.5" cy="106" r="4" fill="#e7b291" />
               <path d="M55 108 L70 92" stroke="#5c3a1e" strokeWidth="2.2" strokeLinecap="round" />
               <path d="M69 93 L74 87" stroke="#2b5fb0" strokeWidth="3.2" strokeLinecap="round" />
