@@ -22,7 +22,7 @@ const arm = (s: Pt, e: Pt, h: Pt) => `M${n(s[0])} ${n(s[1])} Q${n(e[0])} ${n(e[1
 const SIT_DROP = 66;
 
 /** The painter seen from the front: she waves, sits down and plays the guitar. */
-export function GirlFront({ ref, hat }: { ref: Ref<FrontHandle>; hat: boolean }) {
+export function GirlFront({ ref }: { ref: Ref<FrontHandle> }) {
   const upper = useRef<SVGGElement>(null);
   const head = useRef<SVGGElement>(null);
   const skirt = useRef<SVGPathElement>(null);
@@ -159,18 +159,8 @@ export function GirlFront({ ref, hat }: { ref: Ref<FrontHandle>; hat: boolean })
           <path d="M43.4 30 L45.4 29.4 M54.2 30 L56.2 29.4" stroke="#b98d7c" strokeWidth="0.8" strokeLinecap="round" />
           <ellipse cx="39.8" cy="42" rx="1.7" ry="2.8" fill="none" stroke="#dcab4c" strokeWidth="1.2" />
           <ellipse cx="62.2" cy="42" rx="1.7" ry="2.8" fill="none" stroke="#dcab4c" strokeWidth="1.2" />
-          {hat ? (
-            <>
-              <path d="M38 19 C37 6 44 2 51 4.4 C58 2 65 6 64 19 Z" fill="#744636" />
-              <path d="M37.8 14 C46 17 56 17 64.2 14 L64.4 19 C56 21.6 46 21.6 37.6 19 Z" fill="#3f221b" />
-              <path d="M22 21 C32 15.6 42 17.6 51 17.6 C60 17.6 70 15.6 80 21 C72 25.4 60 22.8 51 22.8 C42 22.8 30 25.4 22 21 Z" fill="#5f3729" />
-            </>
-          ) : (
-            <>
-              <path d="M36 20 C31 11 42 5 53 6 C66 7 71 13 66 19 C56 17 46 17 36 20 Z" fill="#9e1f2b" />
+          <path d="M36 20 C31 11 42 5 53 6 C66 7 71 13 66 19 C56 17 46 17 36 20 Z" fill="#9e1f2b" />
               <path d="M53 6 L54 2.4" stroke="#9e1f2b" strokeWidth="2" strokeLinecap="round" />
-            </>
-          )}
         </g>
 
         <g ref={guitar}>

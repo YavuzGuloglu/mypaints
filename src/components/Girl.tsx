@@ -10,8 +10,6 @@ import { GirlFront, Notes, type FrontHandle } from './GirlFront';
  * gets up and walks home the way she came.
  */
 const STRIDES_PER_WORK = 3.5;
-/** true: brown brimmed hat, false: red beret. */
-const HAT = true;
 
 const shade: Record<string, number> = { meadow: 1, lake: 0.88, sculpture: 0.86, glass: 0.72, night: 0.72 };
 
@@ -260,20 +258,11 @@ export default function Girl() {
             <path d="M57.6 30 L59.6 29.4" stroke="#b98d7c" strokeWidth="0.8" strokeLinecap="round" />
             {/* gold hoop */}
             <ellipse cx="50.4" cy="41.6" rx="1.7" ry="2.8" fill="none" stroke="#dcab4c" strokeWidth="1.2" />
-            {/* headwear */}
-            {HAT ? (
-            <g>
-              <path d="M38 19 C37 7 42 1 50 4 C56 0.6 64 4 64 17 Z" fill="#744636" />
-              <path d="M37.6 13 C46 16.6 56 16.4 63.6 12.4 L64.4 18 C55 21 46 21 37.8 19.6 Z" fill="#3f221b" />
-              <path d="M22 25 C29 16.6 42 17 52 16.6 C63 16 73 14.4 82 19 C76 24.6 63 22.8 52 22.6 C42 22.4 31 28 22 25 Z" fill="#5f3729" />
-              <path d="M26 23 C34 18.6 44 18.8 53 18.4" stroke="#8d5a45" strokeWidth="1" fill="none" strokeLinecap="round" />
-            </g>
-            ) : (
+            {/* red beret */}
             <g>
               <path d="M36 21 C34 10 49 4 61 8 C70 11 70 17 64 18.6 C54 19 45 21 36 21 Z" fill="#9e1f2b" />
               <path d="M56 5.6 L57 2" stroke="#9e1f2b" strokeWidth="2" strokeLinecap="round" />
             </g>
-            )}
             {/* brushes sticking out of the shoulder bag */}
             <path d="M35 82 L29 66 M38.6 82 L36 63" stroke="#c89a5c" strokeWidth="1.5" strokeLinecap="round" />
             <path d="M29 66 L27.4 61.6" stroke="#e8b33a" strokeWidth="2.8" strokeLinecap="round" />
@@ -293,7 +282,7 @@ export default function Girl() {
           </g>
           </g>
           <g ref={front} style={{ display: 'none' }}>
-            <GirlFront ref={figure} hat={HAT} />
+            <GirlFront ref={figure} />
           </g>
         </g>
       </svg>
