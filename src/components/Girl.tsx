@@ -1,14 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { journey, segment, LAST } from './journey';
 import { works } from '../data/works';
+import { GirlFront, Notes, type FrontHandle } from './GirlFront';
 
 /**
  * The little painter who walks through every work. Her steps are driven by the
- * scroll: she walks while the camera travels and rests while you look.
+ * scroll: she walks while the camera travels and rests while you look. At the
+ * last work she turns to you, waves, sits down and plays; scroll back and she
+ * gets up and walks home the way she came.
  */
 const STRIDES_PER_WORK = 3.5;
+/** true: brown brimmed hat, false: red beret. */
+const HAT = true;
 
-const shade: Record<string, number> = { meadow: 1, lake: 0.88, sculpture: 0.86, glass: 0.72, night: 0.58 };
+const shade: Record<string, number> = { meadow: 1, lake: 0.88, sculpture: 0.86, glass: 0.72, night: 0.72 };
 
 export default function Girl() {
   const root = useRef<HTMLDivElement>(null);
@@ -25,20 +30,61 @@ export default function Girl() {
   const folds = useRef<SVGPathElement>(null);
   const strap = useRef<SVGPathElement>(null);
   const stains = useRef<SVGGElement>(null);
+  const side = useRef<SVGGElement>(null);
+  const front = useRef<SVGGElement>(null);
+  const shadow = useRef<SVGEllipseElement>(null);
+  const figure = useRef<FrontHandle>(null);
+  const notes = useRef<FrontHandle>(null);
 
   useEffect(() => {
     let raf = 0;
     let t = 0;
     let last = performance.now();
     let lastShade = '';
+    // finale: seconds since she arrived, and how far each move has come (0 … 1)
+    let arrived = 0;
+    let turn = 0;
+    let wave = 0;
+    let sit = 0;
+    let play = 0;
+    let playT = 0;
+    let face = 1; // 1 walks right, -1 walks back left
+    let heading = 1;
+    let lag = 0; // keeps her in place until she is back on her feet
     const loop = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (!journey.reduced) t += dt;
       const { i, f, mix, next } = segment(journey.g);
       const along = (i + f) / LAST;
-      const phase = (i + f) * STRIDES_PER_WORK * Math.PI * 2;
-      const walking = journey.reduced ? 0 : Math.min(1, Math.abs(journey.target - journey.g) * 12) * (f > 0 && f < 1 ? 1 : 0.3);
+
+      const atEnd = journey.target > LAST - 0.03 && journey.g > LAST - 0.03;
+      arrived = atEnd ? arrived + dt : 0;
+      const go = (v: number, on: boolean, up: number, down: number) =>
+        journey.reduced ? (on ? 1 : 0) : Math.min(1, Math.max(0, v + (on ? dt / up : -dt / down)));
+      if (journey.reduced) {
+        turn = sit = play = atEnd ? 1 : 0;
+        wave = 0;
+        playT = 5;
+      } else {
+        turn = go(turn, atEnd ? arrived > 0.25 : sit > 0.35, 0.5, 0.25);
+        wave = go(wave, arrived > 0.6 && arrived < 3, 0.35, 0.3);
+        sit = go(sit, arrived > 3.2, 0.7, 0.35);
+        play = go(play, arrived > 3.9, 0.5, 0.2);
+        playT = play > 0 ? playT + dt : 0;
+      }
+      const wasAt = lag;
+      lag = turn > 0.5 && !journey.reduced ? 1 - along : lag * Math.exp(-dt * 5);
+      const pos = along + lag;
+      const catching = turn > 0.5 ? 0 : Math.min(1, Math.abs(wasAt) * 30);
+
+      const delta = journey.target - journey.g;
+      if (Math.abs(delta) > 0.004) heading = Math.sign(delta);
+      if (atEnd) heading = 1;
+      face = journey.reduced ? heading : face + Math.max(-dt * 7, Math.min(dt * 7, heading - face));
+
+      const phase = pos * LAST * STRIDES_PER_WORK * Math.PI * 2;
+      const walking = journey.reduced ? 0 : Math.max(catching, Math.min(1, Math.abs(delta) * 12) * (f > 0 && f < 1 ? 1 : 0.3));
       const s = Math.sin(phase);
       const c = Math.cos(phase);
       const amp = 24 * walking + 0;
@@ -76,9 +122,24 @@ export default function Girl() {
       stains.current?.setAttribute('transform', `translate(${(sw * 0.7).toFixed(2)} 0)`);
       strap.current?.setAttribute('d', `M56 95 C58 106 ${57 + sw * 0.5} 118 ${58 + sw} 132`);
 
+      // turning is a quick paper-doll flip: side view closes, front view opens
+      const flip = (g: SVGGElement | null, x: number) => {
+        if (!g) return;
+        g.style.display = Math.abs(x) < 0.02 ? 'none' : '';
+        g.setAttribute('transform', `translate(50 0) scale(${x.toFixed(3)} 1) translate(-50 0)`);
+      };
+      const sideX = Math.max(0, 1 - turn * 2);
+      flip(side.current, (Math.abs(face) < 0.12 ? 0.12 * heading : face) * sideX);
+      flip(front.current, Math.max(0, turn * 2 - 1));
+      const ease = (x: number) => x * x * (3 - 2 * x);
+      const state = { wave: ease(wave), sit: ease(sit), play: ease(play), t, playT };
+      if (turn > 0.5) figure.current?.update(state);
+      notes.current?.update(state);
+      shadow.current?.setAttribute('rx', String(34 + 16 * state.sit));
+
       const el = root.current;
       if (el) {
-        el.style.left = `${6 + along * 68}%`;
+        el.style.left = `${6 + pos * 68}%`;
         const k = mix > 0.5 ? next : i;
         const key = works[k].scene;
         if (key !== lastShade) {
@@ -95,7 +156,7 @@ export default function Girl() {
 
   return (
     <div ref={root} className="girl" aria-hidden="true">
-      <svg viewBox="0 0 100 200" width="100%" height="100%">
+      <svg className="girl-figure" viewBox="0 0 100 200" width="100%" height="100%">
         <defs>
           <filter id="brushy" x="-20%" y="-20%" width="140%" height="140%">
             <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="4" result="n" />
@@ -125,8 +186,9 @@ export default function Girl() {
             <stop offset="1" stopColor="rgba(0,0,0,0)" />
           </radialGradient>
         </defs>
-        <ellipse cx="52" cy="196" rx="34" ry="5" fill="url(#shadow)" />
+        <ellipse ref={shadow} cx="52" cy="196" rx="34" ry="5" fill="url(#shadow)" />
         <g filter="url(#brushy)">
+          <g ref={side}>
           <g ref={body}>
             {/* back arm */}
             <g ref={armB}>
@@ -198,19 +260,20 @@ export default function Girl() {
             <path d="M57.6 30 L59.6 29.4" stroke="#b98d7c" strokeWidth="0.8" strokeLinecap="round" />
             {/* gold hoop */}
             <ellipse cx="50.4" cy="41.6" rx="1.7" ry="2.8" fill="none" stroke="#dcab4c" strokeWidth="1.2" />
-            {/* beret */}
-            <g className="beret">
-              <path d="M36 21 C34 10 49 4 61 8 C70 11 70 17 64 18.6 C54 19 45 21 36 21 Z" fill="#9e1f2b" />
-              <path d="M56 5.6 L57 2" stroke="#9e1f2b" strokeWidth="2" strokeLinecap="round" />
-            </g>
-            {/* PREVIEW-HAT */}
-            <g className="hat" display="none">
+            {/* headwear */}
+            {HAT ? (
+            <g>
               <path d="M38 19 C37 7 42 1 50 4 C56 0.6 64 4 64 17 Z" fill="#744636" />
               <path d="M37.6 13 C46 16.6 56 16.4 63.6 12.4 L64.4 18 C55 21 46 21 37.8 19.6 Z" fill="#3f221b" />
               <path d="M22 25 C29 16.6 42 17 52 16.6 C63 16 73 14.4 82 19 C76 24.6 63 22.8 52 22.6 C42 22.4 31 28 22 25 Z" fill="#5f3729" />
               <path d="M26 23 C34 18.6 44 18.8 53 18.4" stroke="#8d5a45" strokeWidth="1" fill="none" strokeLinecap="round" />
             </g>
-            {/* PREVIEW-END */}
+            ) : (
+            <g>
+              <path d="M36 21 C34 10 49 4 61 8 C70 11 70 17 64 18.6 C54 19 45 21 36 21 Z" fill="#9e1f2b" />
+              <path d="M56 5.6 L57 2" stroke="#9e1f2b" strokeWidth="2" strokeLinecap="round" />
+            </g>
+            )}
             {/* brushes sticking out of the shoulder bag */}
             <path d="M35 82 L29 66 M38.6 82 L36 63" stroke="#c89a5c" strokeWidth="1.5" strokeLinecap="round" />
             <path d="M29 66 L27.4 61.6" stroke="#e8b33a" strokeWidth="2.8" strokeLinecap="round" />
@@ -228,7 +291,14 @@ export default function Girl() {
               <path d="M69 93 L74 87" stroke="#2b5fb0" strokeWidth="3.2" strokeLinecap="round" />
             </g>
           </g>
+          </g>
+          <g ref={front} style={{ display: 'none' }}>
+            <GirlFront ref={figure} hat={HAT} />
+          </g>
         </g>
+      </svg>
+      <svg className="girl-notes" viewBox="0 0 100 200" width="100%" height="100%">
+        <Notes ref={notes} />
       </svg>
     </div>
   );

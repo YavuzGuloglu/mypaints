@@ -121,9 +121,13 @@ body {
   position: absolute; bottom: 4.5%; height: clamp(100px, 22%, 240px); aspect-ratio: 1 / 2;
   transform: translateX(-50%);
   pointer-events: none;
+}
+.girl svg { position: absolute; inset: 0; overflow: visible; }
+.girl-figure {
   filter: brightness(var(--shade, 1)) drop-shadow(0 0 10px var(--glow, transparent));
   transition: filter 1.2s ease;
 }
+.girl-notes { filter: drop-shadow(0 0 3px rgba(255, 214, 130, 0.45)); }
 
 .about {
   position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
