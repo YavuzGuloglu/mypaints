@@ -38,8 +38,13 @@ uniform float uHasA;
 uniform float uHasB;
 uniform float uImgAspA;
 uniform float uImgAspB;
-uniform float uFitA;   // 1 = cover, 0 = contain
+uniform float uFitA;   // 2 = hangs in the scenery, 1 = cover, 0 = contain
 uniform float uFitB;
+uniform vec3 uHangA;   // centre y, height, wires (0 = stands on the plinth)
+uniform vec3 uHangB;
+
+float gArt = 0.0;      // coverage of a real work, so the finish keeps its own colours
+bool gBare = false;    // plinth without the marble, ready for a real sculpture
 
 // ───────────────────────── noise (baked) ─────────────────────────
 float n1(vec2 p) { return texture(uNoise, p * 0.03125).r; }
@@ -264,7 +269,7 @@ vec3 sculpture(vec2 p, float z, float t) {
   col = mix(col, plc, smoothstep(0.002, -0.002, pl));
   col = mix(col, vec3(0.1, 0.08, 0.07), smoothstep(0.012, 0.0, abs(pb.y + 0.045)) * step(abs(pb.x), 0.085) * 0.5);
 
-  if (abs(pb.x) < 0.14 && pb.y > -0.065 && pb.y < 0.22) {
+  if (!gBare && abs(pb.x) < 0.14 && pb.y > -0.065 && pb.y < 0.22) {
     float d = bust(pb);
     if (d < 0.004) {
       float e = 0.003;
@@ -502,6 +507,37 @@ vec3 photo(sampler2D tex, float ia, float cover, vec2 p, float z) {
   return texture(tex, uv).rgb;
 }
 
+// A real work, cut out (premultiplied alpha), hung on gold wires in front of the scenery.
+vec3 hung(vec3 col, out float art, sampler2D tex, float ia, vec3 hang, vec2 p, float z, float t) {
+  art = 0.0;
+  vec2 q = lay(p, z, 0.45, vec2(0.0, -0.1));
+  float sway = hang.z > 0.5 ? 1.0 : 0.0;
+  q.x += sway * 0.004 * sin(t * 0.7) * (0.5 - q.y);
+  vec2 c = vec2(0.0, hang.x);
+  vec2 hs = vec2(hang.y * ia, hang.y);
+  float top = c.y + hs.y * 0.45;
+  if (sway > 0.5 && q.y > top) {
+    // one wire, or two that meet above the picture like a gallery hanging
+    float half2 = hang.z > 1.5 ? hs.x * 0.34 * clamp((0.54 - q.y) / (0.54 - top), 0.0, 1.0) : 0.0;
+    float wx = abs(abs(q.x) - half2);
+    col = mix(col, vec3(0.86, 0.68, 0.34), smoothstep(0.0022, 0.0010, wx) * 0.9);
+  }
+  // soft shadow: a blurred, shifted copy of the silhouette
+  vec2 su = (q - c - vec2(0.010, -0.014)) / hs + 0.5;
+  float sa = 0.0;
+  if (su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0) sa = texture(tex, su, 4.0).a;
+  vec2 se = smoothstep(vec2(0.0), vec2(0.05), su) * smoothstep(vec2(0.0), vec2(0.05), 1.0 - su);
+  sa *= se.x * se.y;
+  col *= 1.0 - 0.42 * sa;
+  vec2 uv = (q - c) / hs + 0.5;
+  if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
+    vec4 w = texture(tex, uv, -0.5);
+    col = col * (1.0 - w.a) + w.rgb;
+    art = w.a;
+  }
+  return col;
+}
+
 vec3 sceneCol(int id, vec2 p, float z, float t) {
   if (id == 0) return meadow(p, z, t);
   if (id == 1) return lake(p, z, t);
@@ -525,9 +561,20 @@ void main() {
   float mb = max(smoothstep(rad, rad - 0.14, r), smoothstep(0.9, 1.0, m));
 
   vec3 ca = vec3(0.0), cb = vec3(0.0);
-  if (mb < 0.999) ca = uHasA > 0.5 ? photo(uTexA, uImgAspA, uFitA, pp, uZA) : sceneCol(uSceneA, pp, uZA, t);
-  if (mb > 0.001) cb = uHasB > 0.5 ? photo(uTexB, uImgAspB, uFitB, pp, uZB) : sceneCol(uSceneB, pp, uZB, t);
+  float aa = 0.0, ab = 0.0;
+  if (mb < 0.999) {
+    gBare = uFitA > 1.5;
+    ca = uHasA > 0.5 && !gBare ? photo(uTexA, uImgAspA, uFitA, pp, uZA) : sceneCol(uSceneA, pp, uZA, t);
+    if (gBare && uHasA > 0.5) ca = hung(ca, aa, uTexA, uImgAspA, uHangA, p, uZA, t);
+  }
+  if (mb > 0.001) {
+    gBare = uFitB > 1.5;
+    cb = uHasB > 0.5 && !gBare ? photo(uTexB, uImgAspB, uFitB, pp, uZB) : sceneCol(uSceneB, pp, uZB, t);
+    if (gBare && uHasB > 0.5) cb = hung(cb, ab, uTexB, uImgAspB, uHangB, p, uZB, t);
+  }
   col = mix(ca, cb, mb);
+  gArt = mix(aa, ab, mb);
+  vec3 raw = col;
   // warm paint along the opening edge, like wet paint pulled by the brush
   col = mix(col, col * vec3(1.05, 0.95, 0.85), smoothstep(0.1, 0.0, abs(r - rad + 0.07)) * step(0.001, m) * step(m, 0.95) * 0.5);
 
@@ -547,6 +594,7 @@ void main() {
   col = mix(col, col * vec3(1.02, 0.96, 0.84), 0.22);
   float l = dot(col, vec3(0.299, 0.587, 0.114));
   col = mix(vec3(l), col, 0.92);
+  col = mix(col, raw, gArt * 0.8);   // real works keep their own colours and surface
   vec2 vq = vUv - 0.5;
   col *= 1.0 - 0.38 * pow(length(vq * vec2(1.0, 1.1)) * 1.3, 2.6);
 

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { site, works } from '../data/works';
+import { site, works, hangBox } from '../data/works';
 import { journey, segment, LAST } from './journey';
 import { frameImage } from './frameSvg';
 import Girl from './Girl';
@@ -34,6 +34,12 @@ function Fallback() {
     let raf = 0;
     const bg = (k: number) => {
       const w = works[k];
+      if (w.image && w.hang) {
+        const el = a.current!;
+        const { h, y } = hangBox(w.hang, el.clientWidth / Math.max(1, el.clientHeight));
+        const px = h * el.clientHeight;
+        return `50% ${((0.5 - y) * el.clientHeight - px / 2).toFixed(0)}px / auto ${px.toFixed(0)}px no-repeat url("${w.image}"), ${w.fallback}`;
+      }
       return w.image ? `center / ${w.fit === 'contain' ? 'contain' : 'cover'} no-repeat url("${w.image}"), #d8d2c4` : w.fallback;
     };
     const loop = () => {
@@ -142,7 +148,7 @@ export default function Gallery() {
   };
 
   const w = works[shown];
-  const sectionIndex = [...new Set(works.map((x) => x.section))].indexOf(w.section);
+  const sectionIndex = [...new Set(works.map((x) => x.section).filter(Boolean))].indexOf(w.section);
 
   return (
     <>
@@ -161,7 +167,7 @@ export default function Gallery() {
           {mode === 'fallback' && <Fallback />}
 
           <div className="section-label" ref={label} aria-hidden="true">
-            <span className="roman">{ROMAN[sectionIndex]}</span>
+            <span className="roman">{ROMAN[sectionIndex] ?? ''}</span>
             <span>{w.section}</span>
           </div>
 
@@ -214,7 +220,7 @@ export default function Gallery() {
           <section key={x.id} className="sr-only" style={{ top: `${k * SCROLL_PER_WORK * 100}vh` }}>
             <h2>{x.title}</h2>
             <p>
-              {x.section}. {x.medium} {x.year}
+              {[x.section, x.medium, x.year].filter(Boolean).join('. ')}
             </p>
           </section>
         ))}
