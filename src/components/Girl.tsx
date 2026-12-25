@@ -24,6 +24,7 @@ export default function Girl() {
   const skirt = useRef<SVGPathElement>(null);
   const folds = useRef<SVGPathElement>(null);
   const strap = useRef<SVGPathElement>(null);
+  const stains = useRef<SVGGElement>(null);
 
   useEffect(() => {
     let raf = 0;
@@ -48,7 +49,7 @@ export default function Girl() {
       r(shinF.current, Math.max(0, -c) * 34 * walking, 50, 150);
       r(shinB.current, Math.max(0, c) * 34 * walking, 50, 150);
       r(armF.current, -s * amp * 0.8 - 8, 50, 64);
-      r(armB.current, s * amp * 0.8 + 6, 50, 64);
+      r(armB.current, s * amp * 0.22, 50, 64); // steady: this hand carries the palette
       const bob = -Math.abs(c) * 2.4 * walking + Math.sin(t * 1.6) * 0.5;
       body.current?.setAttribute('transform', `translate(0 ${bob.toFixed(2)})`);
 
@@ -72,6 +73,7 @@ export default function Girl() {
         'd',
         `M45 98 C42 120 ${36 + sw * 0.5} 144 ${32 + sw} 168 M51 98 C51 122 ${50 + sw * 0.5} 146 ${49 + sw} 169 M57 98 C61 120 ${64 + sw * 0.5} 144 ${68 + sw} 167`,
       );
+      stains.current?.setAttribute('transform', `translate(${(sw * 0.7).toFixed(2)} 0)`);
       strap.current?.setAttribute('d', `M56 95 C58 106 ${57 + sw * 0.5} 118 ${58 + sw} 132`);
 
       const el = root.current;
@@ -128,8 +130,15 @@ export default function Girl() {
           <g ref={body}>
             {/* back arm */}
             <g ref={armB}>
-              <path d="M50 64 C48 80 48 92 49 104" stroke="#c48a6e" strokeWidth="6" strokeLinecap="round" fill="none" />
-              <circle cx="49" cy="106" r="3.4" fill="#c48a6e" />
+              <path d="M53 63 C56 74 59 82 62 86 L76 82" stroke="#cf9678" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              {/* wooden palette with fresh paint */}
+              <path d="M70 82 C68 73 79 67 89 69 C98 71 99 80 93 85 C89 88 87 84 83 86 C78 89 71 88 70 82 Z" fill="#b97f45" stroke="#7a4d26" strokeWidth="1" />
+              <path d="M75.6 81.4 h0.1" stroke="#cf9678" strokeWidth="4.4" strokeLinecap="round" />
+              <path d="M75.6 75.4 h0.6" stroke="#c22a30" strokeWidth="4" strokeLinecap="round" />
+              <path d="M81.4 72.4 h0.8" stroke="#e8b33a" strokeWidth="4" strokeLinecap="round" />
+              <path d="M87.8 72.8 h0.6" stroke="#f4ecd8" strokeWidth="3.6" strokeLinecap="round" />
+              <path d="M92.4 77.4 l0.2 0.6" stroke="#2b5fb0" strokeWidth="4" strokeLinecap="round" />
+              <path d="M87 80.6 h0.8" stroke="#5d8a45" strokeWidth="3.6" strokeLinecap="round" />
             </g>
             {/* legs, mostly hidden by the long skirt */}
             <g ref={legB}>
@@ -153,6 +162,13 @@ export default function Girl() {
             {/* long linen skirt */}
             <path ref={skirt} fill="url(#linen)" />
             <path ref={folds} stroke="#9c8052" strokeOpacity="0.5" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+            {/* studio paint on the linen */}
+            <g ref={stains} strokeLinecap="round" fill="none">
+              <path d="M62 126 l2.4 5 M59.6 138 h0.1" stroke="#2b5fb0" strokeWidth="3" />
+              <path d="M40 134 l3 -3 M37 141 h0.1" stroke="#c22a30" strokeWidth="2.8" />
+              <path d="M53 149 l4 1.4 M67 151 h0.1" stroke="#e0a52f" strokeWidth="3" />
+              <path d="M44 153 l1.4 3 M70 141 h0.1" stroke="#5d8a45" strokeWidth="2.4" />
+            </g>
             {/* brocade corset */}
             <path d="M41 56 L45 56 C46 61 51 64 57 63 L58 57 L61 58 C61 62 65 68 64 75 C63 83 60 88 61 96 L54 100 L41 96 C42 84 39 72 41 56 Z" fill="url(#corset)" />
             <path d="M46 68 l3 3 M52 74 l3 -3 M45 80 l3 2 M52 86 l3 -2 M57 78 l2 2 M48 90 l2 -2" stroke="#2c161b" strokeOpacity="0.7" strokeWidth="1.6" strokeLinecap="round" />
@@ -195,7 +211,10 @@ export default function Girl() {
               <path d="M26 23 C34 18.6 44 18.8 53 18.4" stroke="#8d5a45" strokeWidth="1" fill="none" strokeLinecap="round" />
             </g>
             {/* PREVIEW-END */}
-            {/* shoulder bag */}
+            {/* brushes sticking out of the shoulder bag */}
+            <path d="M35 82 L29 66 M38.6 82 L36 63" stroke="#c89a5c" strokeWidth="1.5" strokeLinecap="round" />
+            <path d="M29 66 L27.4 61.6" stroke="#e8b33a" strokeWidth="2.8" strokeLinecap="round" />
+            <path d="M36 63 L35.4 58.6" stroke="#c22a30" strokeWidth="2.8" strokeLinecap="round" />
             <path d="M46 57 C40 64 36 71 35 79 M48 57 C46 66 44 73 43 79" stroke="#241311" strokeWidth="1.4" fill="none" />
             <path d="M32 79 C36 77 41 77 45 79 L47 90 C42 92.6 34 92.6 28 90 Z" fill="#33201d" />
             <path d="M33 81.6 C37 80.2 41 80.2 44.4 81.6" stroke="#8a6252" strokeWidth="1" fill="none" />
