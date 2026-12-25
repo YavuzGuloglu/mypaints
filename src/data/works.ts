@@ -55,7 +55,8 @@ export const site = {
   // ⬇ PLACEHOLDERS — replace with Reyhan's own words. Nothing here is a real fact yet.
   about: '[A few sentences about Reyhan, in her own words: where she works, what she is drawn to, what she is working on now.]',
   email: '[email@example.com]',
-  instagram: '[@instagram]',
+  instagram: '@reyartis',
+  instagramUrl: 'https://www.instagram.com/reyartis',
   // A private note from Yavuz. Change or delete it before sharing.
   dedication: 'For Reyhan, with love.',
 };

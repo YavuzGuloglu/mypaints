@@ -140,6 +140,12 @@ body {
 .about h2 { margin: 0.2em 0 0.4em; font-family: 'Pinyon Script', cursive; font-weight: 400; font-size: clamp(40px, 7vmin, 72px); line-height: 1.1; }
 .about-text { margin: 0 auto; max-width: 42ch; font-size: clamp(17px, 2.2vmin, 21px); line-height: 1.5; color: rgba(246, 234, 210, 0.9); }
 .about-contact { margin: 1.2em 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6em; letter-spacing: 0.08em; font-size: 17px; }
+.about-contact a {
+  color: var(--gold); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em;
+  padding: 10px 6px; margin: -10px -6px; /* comfortable tap target */
+}
+.about-contact a:hover { color: #fff3cf; }
+.about-contact a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .about-contact .dot { color: var(--gold); }
 .dedication { margin: 1.4em 0 0; font-style: italic; color: rgba(246, 234, 210, 0.75); font-size: 17px; }
 

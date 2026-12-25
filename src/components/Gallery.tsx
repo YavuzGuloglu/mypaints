@@ -180,7 +180,9 @@ export default function Gallery() {
             <p className="about-contact">
               <span>{site.email}</span>
               <span className="dot">·</span>
-              <span>{site.instagram}</span>
+              <a href={site.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={`Instagram: ${site.instagram}`}>
+                {site.instagram}
+              </a>
             </p>
             {site.dedication && <p className="dedication">{site.dedication}</p>}
           </div>
