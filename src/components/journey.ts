@@ -10,7 +10,7 @@ export const journey = {
   /** Smoothed position */
   g: 0,
   reduced: false,
-  /** Walk the girl out of the picture and into the next (1) or previous (-1) one. Set by Girl. */
+  /** Walk on to the next (1) or back to the previous (-1) picture. Set by Girl. */
   go: (_dir: 1 | -1): void => {},
 };
 
@@ -21,6 +21,13 @@ export const LAST = works.length - 1;
 
 /** Each segment rests on a work for a moment before zooming in. */
 const DWELL = 0.16;
+
+/** The inverse of `segment`: the scroll position at which she has walked `v` works far. */
+export function journeyAt(v: number) {
+  const i = Math.floor(v);
+  const f = v - i;
+  return f < 1e-4 ? i : i + DWELL + f * (1 - DWELL);
+}
 
 export function segment(g: number) {
   const i = Math.min(Math.floor(g), LAST);

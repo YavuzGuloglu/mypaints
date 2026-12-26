@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { journey, segment, LAST, SCROLL_PER_WORK } from './journey';
+import { journey, journeyAt, segment, LAST, SCROLL_PER_WORK } from './journey';
 import { works } from '../data/works';
 import { GirlFront, Notes, type FrontHandle } from './GirlFront';
 
@@ -7,9 +7,10 @@ import { GirlFront, Notes, type FrontHandle } from './GirlFront';
  * The little painter who walks through every work. Her steps are driven by the
  * scroll: she walks while the camera travels and rests while you look. At the
  * last work she turns to you, waves, sits down and plays; scroll back and she
- * gets up and walks home the way she came. She also follows you around the
- * picture: she walks to the mouse, or to where you tap or drag sideways. Lead
- * her off the edge and she walks into the next picture.
+ * gets up and walks home the way she came.
+ *
+ * The mouse or a finger can lead her too. She and the journey are one: every
+ * step she takes moves the scenery, exactly as scrolling does.
  */
 const STRIDES_PER_WORK = 3.5;
 
@@ -51,49 +52,75 @@ export default function Girl() {
     let face = 1; // 1 walks right, -1 walks back left
     let heading = 1;
     let lag = 0; // keeps her in place until she is back on her feet
-    let aim: number | null = null; // where the visitor points, in px from the left of the picture
-    let roam = 0; // how far she has strolled from her place on the journey (same unit as `along`)
-    let going = false;
-    let steps = 0;
-    let lastTarget = journey.target;
 
-    let edge: 1 | -1 | 0 = 0; // the visitor is pointing at the edge of the picture
-    /** Walking to another picture: out on one side, the scene changes, in on the other. */
-    let trip: { dir: 1 | -1; to: number; inside: boolean; from: number; t: number } | null = null;
+    // Leading her: `goal` is a place on the journey; the page is scrolled there at walking pace.
+    let goal: number | null = null;
+    let cur = 0;
+    let wrote = -1;
+    let home = 0; // the picture she set out from
+    let settleAt = 0; // when to stop following and rest at a picture (0 = keep following)
+    let wish = 0;
+    const per = () => window.innerHeight * SCROLL_PER_WORK;
 
-    const scrollFor = (k: number) =>
-      Math.min(k * SCROLL_PER_WORK * window.innerHeight, document.documentElement.scrollHeight - window.innerHeight);
+    const leadTo = (g: number) => {
+      if (goal === null) {
+        cur = journey.target;
+        wrote = -1;
+      }
+      goal = g;
+    };
+    /** Never rest between two pictures: go on to the one she was heading for. */
+    const settle = () => {
+      settleAt = 0;
+      const k = wish > home ? Math.ceil(wish - 0.2) : Math.floor(wish + 0.2);
+      leadTo(Math.min(LAST, Math.max(0, k)));
+    };
+    /** Follow a point on the screen. Returns false when it is not meant for her. */
+    const follow = (e: PointerEvent) => {
+      const el = root.current;
+      const box = el?.parentElement?.getBoundingClientRect();
+      if (!el || !box || (e.target as Element | null)?.closest?.('a, button')) return false;
+      const x = e.clientX - box.left;
+      if (x < 0 || x > box.width || e.clientY < box.top || e.clientY > box.bottom) return false;
+      // on the last page the text and its links come first: lead her from below the card
+      const resting = journey.target > LAST - 0.03;
+      if (resting) {
+        const card = el.parentElement?.querySelector('.about')?.getBoundingClientRect();
+        if (card && e.clientY < card.bottom) return false;
+      }
+      const herX = el.getBoundingClientRect().left + el.clientWidth / 2 - box.left;
+      if (goal === null) {
+        if (Math.abs(x - herX) < el.clientWidth * (resting ? 0.9 : 0.4)) return false;
+        home = Math.round(journey.target);
+      }
+      wish = Math.min(1, Math.max(0, ((x / box.width) * 100 - 6) / 68)) * LAST;
+      return true;
+    };
     journey.go = (dir) => {
-      const to = Math.round(journey.target) + dir;
-      if (trip || to < 0 || to > LAST) return;
-      aim = null;
-      edge = 0;
-      if (journey.reduced) window.scrollTo(0, scrollFor(to));
-      else trip = { dir, to, inside: false, from: 0, t: 0 };
+      const from = goal !== null && settleAt === 0 ? goal : journey.target;
+      const k = Math.min(LAST, Math.max(0, Math.round(from) + dir));
+      settleAt = 0;
+      leadTo(k);
     };
-    const point = (clientX: number) => {
-      const box = root.current?.parentElement?.getBoundingClientRect();
-      if (!box || trip) return;
-      aim = clientX - box.left;
-      const x = aim / box.width;
-      edge = x > 0.9 && x <= 1 ? 1 : x < 0.1 && x >= 0 ? -1 : 0;
-    };
-    const onLeave = () => (edge = 0); // the mouse is only passing through on its way out
-    const takeOver = () => (trip = null); // the visitor scrolls by hand
-    document.documentElement.addEventListener('mouseleave', onLeave);
-    window.addEventListener('wheel', takeOver, { passive: true });
-    window.addEventListener('touchmove', takeOver, { passive: true });
+
     let mouseX: number | null = null;
     let touch: { id: number; x: number; y: number; dragging: boolean } | null = null;
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') {
         if (mouseX !== null && Math.abs(e.clientX - mouseX) < 6) return;
-        if (mouseX !== null) point(e.clientX);
+        const first = mouseX === null;
         mouseX = e.clientX;
+        if (!first && follow(e)) {
+          if (!journey.reduced) leadTo(journeyAt(wish));
+          settleAt = performance.now() + 450;
+        }
       } else if (touch && e.pointerId === touch.id) {
         const dx = Math.abs(e.clientX - touch.x);
         if (dx > 10 && dx > Math.abs(e.clientY - touch.y)) touch.dragging = true;
-        if (touch.dragging) point(e.clientX);
+        if (touch.dragging && follow(e)) {
+          leadTo(journeyAt(wish));
+          settleAt = Infinity; // until the finger lifts
+        }
       }
     };
     const onDown = (e: PointerEvent) => {
@@ -102,69 +129,49 @@ export default function Girl() {
     const onUp = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' || !touch || e.pointerId !== touch.id) return;
       const tapped = Math.hypot(e.clientX - touch.x, e.clientY - touch.y) < 10;
-      if (tapped && !(e.target as Element | null)?.closest?.('a, button')) point(e.clientX);
+      if (touch.dragging ? settleAt > 0 : tapped && follow(e)) settle();
       touch = null;
+    };
+    const letGo = () => {
+      goal = null;
+      settleAt = 0;
     };
     const onCancel = () => (touch = null); // the finger is scrolling the page
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
     window.addEventListener('pointerup', onUp, { passive: true });
     window.addEventListener('pointercancel', onCancel, { passive: true });
+    window.addEventListener('wheel', letGo, { passive: true });
     const loop = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (!journey.reduced) t += dt;
+      if (settleAt && now > settleAt) settle();
+      if (goal !== null) {
+        if (wrote >= 0 && Math.abs(window.scrollY - wrote) > 3) letGo(); // the visitor scrolls by hand
+        else {
+          const d: number = goal - cur;
+          const pace = Math.min(1.3, Math.max(0.45, Math.abs(d) * 1.4)); // pictures per second
+          cur = journey.reduced || Math.abs(d) <= pace * dt ? goal : cur + Math.sign(d) * pace * dt;
+          wrote = Math.min(cur * per(), document.documentElement.scrollHeight - window.innerHeight);
+          window.scrollTo(0, wrote);
+          if (cur === goal && !settleAt) goal = null;
+        }
+      }
+
       const { i, f, mix, next } = segment(journey.g);
       const along = (i + f) / LAST;
 
-      // strolling after the visitor's mouse or finger; scrolling calls her back to the path
-      const wide = root.current?.parentElement?.clientWidth || 1;
-      const her = root.current?.clientWidth || 1;
-      if (Math.abs(journey.target - lastTarget) > 0.002) aim = null;
-      lastTarget = journey.target;
-      const at = (left: number) => (left - 6) / 68;
-      if (trip?.inside) {
-        trip.t += dt;
-        const k = Math.min(1, trip.t / 1.9);
-        window.scrollTo(0, trip.from + (scrollFor(trip.to) - trip.from) * k * k * (3 - 2 * k));
-        // she waits outside until the new picture has opened
-        if (trip.t < 1.1) roam = at(trip.dir > 0 ? -14 : 114) - along - lag;
-      }
-      const stand = along + lag + roam;
-      const goal = trip ? (trip.inside ? (trip.t < 1.1 ? stand : along + lag) : at(trip.dir > 0 ? 114 : -14)) : aim === null ? stand : (Math.min(88, Math.max(6, (aim / wide) * 100)) - 6) / 68;
-      const far = (Math.abs(goal - stand) * 0.68 * wide) / her; // in her own widths
-      // start only for a real move (more so when she is busy waving or playing), stop when she is there
-      going = trip ? far > 0.06 : aim !== null && far > (going ? 0.06 : turn > 0 ? 0.9 : 0.35);
-      if (trip && !going) {
-        if (!trip.inside) {
-          trip.inside = true;
-          trip.from = window.scrollY;
-        } else if (trip.t > 1.9) trip = null;
-      } else if (!trip && edge && !going && far < 1) journey.go(edge);
-      let stroll = 0;
-      if (journey.reduced) {
-        if (going) roam += goal - stand;
-        else if (aim === null) roam = 0;
-      } else if (turn <= 0.5) {
-        if (going) {
-          const step = Math.min(far, dt * Math.min(4.5, Math.max(trip ? 2.4 : 1.3, far * 1.3))) * Math.sign(goal - stand);
-          stroll = step;
-          roam += (step * her) / (0.68 * wide);
-        } else if (aim === null && !trip) roam *= Math.exp(-dt * 2.5);
-      }
-      steps += stroll * 1.25;
-
       const atEnd = journey.target > LAST - 0.03 && journey.g > LAST - 0.03;
-      const busy = going || trip !== null;
-      arrived = atEnd && !busy ? arrived + dt : 0;
+      arrived = atEnd ? arrived + dt : 0;
       const go = (v: number, on: boolean, up: number, down: number) =>
         journey.reduced ? (on ? 1 : 0) : Math.min(1, Math.max(0, v + (on ? dt / up : -dt / down)));
       if (journey.reduced) {
-        turn = sit = play = atEnd && !busy ? 1 : 0;
+        turn = sit = play = atEnd ? 1 : 0;
         wave = 0;
         playT = 5;
       } else {
-        turn = go(turn, atEnd && !busy ? arrived > 0.25 : sit > 0.35, 0.5, 0.25);
+        turn = go(turn, atEnd ? arrived > 0.25 : sit > 0.35, 0.5, 0.25);
         wave = go(wave, arrived > 0.6 && arrived < 3, 0.35, 0.3);
         sit = go(sit, arrived > 3.2, 0.7, 0.35);
         play = go(play, arrived > 3.9, 0.5, 0.2);
@@ -172,17 +179,16 @@ export default function Girl() {
       }
       const wasAt = lag;
       lag = turn > 0.5 && !journey.reduced ? 1 - along : lag * Math.exp(-dt * 5);
-      const pos = along + lag + roam;
+      const pos = along + lag;
       const catching = turn > 0.5 ? 0 : Math.min(1, Math.abs(wasAt) * 30);
 
       const delta = journey.target - journey.g;
-      if (going) heading = Math.sign(goal - stand) || heading;
-      else if (Math.abs(delta) > 0.004) heading = Math.sign(delta);
-      if (atEnd && !busy && turn > 0.5) heading = 1;
+      if (Math.abs(delta) > 0.004) heading = Math.sign(delta);
+      if (atEnd) heading = 1;
       face = journey.reduced ? heading : face + Math.max(-dt * 7, Math.min(dt * 7, heading - face));
 
-      const phase = ((along + lag) * LAST * STRIDES_PER_WORK + steps) * Math.PI * 2;
-      const walking = journey.reduced ? 0 : Math.max(catching, stroll ? 1 : 0, Math.min(1, Math.abs(delta) * 12) * (f > 0 && f < 1 ? 1 : 0.3));
+      const phase = pos * LAST * STRIDES_PER_WORK * Math.PI * 2;
+      const walking = journey.reduced ? 0 : Math.max(catching, Math.min(1, Math.abs(delta) * 12) * (f > 0 && f < 1 ? 1 : 0.3));
       const s = Math.sin(phase);
       const c = Math.cos(phase);
       const amp = 24 * walking + 0;
@@ -252,13 +258,11 @@ export default function Girl() {
     return () => {
       cancelAnimationFrame(raf);
       journey.go = () => {};
-      document.documentElement.removeEventListener('mouseleave', onLeave);
-      window.removeEventListener('wheel', takeOver);
-      window.removeEventListener('touchmove', takeOver);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('wheel', letGo);
     };
   }, []);
 
