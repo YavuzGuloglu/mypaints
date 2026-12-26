@@ -10,7 +10,12 @@ export const journey = {
   /** Smoothed position */
   g: 0,
   reduced: false,
+  /** Walk the girl out of the picture and into the next (1) or previous (-1) one. Set by Girl. */
+  go: (_dir: 1 | -1): void => {},
 };
+
+/** How far you scroll per work, in viewport heights. */
+export const SCROLL_PER_WORK = 1.6;
 
 export const LAST = works.length - 1;
 

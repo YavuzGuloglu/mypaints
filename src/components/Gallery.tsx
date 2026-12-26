@@ -1,13 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { site, works } from '../data/works';
-import { journey, segment, LAST } from './journey';
+import { journey, segment, LAST, SCROLL_PER_WORK } from './journey';
 import { frameImage } from './frameSvg';
 import Girl from './Girl';
 
 const PaintingCanvas = lazy(() => import('./PaintingCanvas'));
 
-/** How far you scroll per work, in viewport heights. */
-const SCROLL_PER_WORK = 1.6;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
 function hasWebGL2() {
@@ -188,6 +186,16 @@ export default function Gallery() {
           </div>
 
           <Girl />
+          {shown > 0 && (
+            <button type="button" className="step step-prev" aria-label="Previous picture" onClick={() => journey.go(-1)}>
+              ‹
+            </button>
+          )}
+          {shown < LAST && (
+            <button type="button" className="step step-next" aria-label="Next picture" onClick={() => journey.go(1)}>
+              ›
+            </button>
+          )}
 
           <div className="signature" aria-hidden="true">
             {site.title}

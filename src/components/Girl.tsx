@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { journey, segment, LAST } from './journey';
+import { journey, segment, LAST, SCROLL_PER_WORK } from './journey';
 import { works } from '../data/works';
 import { GirlFront, Notes, type FrontHandle } from './GirlFront';
 
@@ -8,7 +8,8 @@ import { GirlFront, Notes, type FrontHandle } from './GirlFront';
  * scroll: she walks while the camera travels and rests while you look. At the
  * last work she turns to you, waves, sits down and plays; scroll back and she
  * gets up and walks home the way she came. She also follows you around the
- * picture: she walks to the mouse, or to where you tap or drag sideways.
+ * picture: she walks to the mouse, or to where you tap or drag sideways. Lead
+ * her off the edge and she walks into the next picture.
  */
 const STRIDES_PER_WORK = 3.5;
 
@@ -56,10 +57,32 @@ export default function Girl() {
     let steps = 0;
     let lastTarget = journey.target;
 
+    let edge: 1 | -1 | 0 = 0; // the visitor is pointing at the edge of the picture
+    /** Walking to another picture: out on one side, the scene changes, in on the other. */
+    let trip: { dir: 1 | -1; to: number; inside: boolean; from: number; t: number } | null = null;
+
+    const scrollFor = (k: number) =>
+      Math.min(k * SCROLL_PER_WORK * window.innerHeight, document.documentElement.scrollHeight - window.innerHeight);
+    journey.go = (dir) => {
+      const to = Math.round(journey.target) + dir;
+      if (trip || to < 0 || to > LAST) return;
+      aim = null;
+      edge = 0;
+      if (journey.reduced) window.scrollTo(0, scrollFor(to));
+      else trip = { dir, to, inside: false, from: 0, t: 0 };
+    };
     const point = (clientX: number) => {
       const box = root.current?.parentElement?.getBoundingClientRect();
-      if (box) aim = clientX - box.left;
+      if (!box || trip) return;
+      aim = clientX - box.left;
+      const x = aim / box.width;
+      edge = x > 0.9 && x <= 1 ? 1 : x < 0.1 && x >= 0 ? -1 : 0;
     };
+    const onLeave = () => (edge = 0); // the mouse is only passing through on its way out
+    const takeOver = () => (trip = null); // the visitor scrolls by hand
+    document.documentElement.addEventListener('mouseleave', onLeave);
+    window.addEventListener('wheel', takeOver, { passive: true });
+    window.addEventListener('touchmove', takeOver, { passive: true });
     let mouseX: number | null = null;
     let touch: { id: number; x: number; y: number; dragging: boolean } | null = null;
     const onMove = (e: PointerEvent) => {
@@ -79,7 +102,7 @@ export default function Girl() {
     const onUp = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' || !touch || e.pointerId !== touch.id) return;
       const tapped = Math.hypot(e.clientX - touch.x, e.clientY - touch.y) < 10;
-      if (tapped && !(e.target as Element | null)?.closest?.('a')) point(e.clientX);
+      if (tapped && !(e.target as Element | null)?.closest?.('a, button')) point(e.clientX);
       touch = null;
     };
     const onCancel = () => (touch = null); // the finger is scrolling the page
@@ -99,34 +122,49 @@ export default function Girl() {
       const her = root.current?.clientWidth || 1;
       if (Math.abs(journey.target - lastTarget) > 0.002) aim = null;
       lastTarget = journey.target;
+      const at = (left: number) => (left - 6) / 68;
+      if (trip?.inside) {
+        trip.t += dt;
+        const k = Math.min(1, trip.t / 1.9);
+        window.scrollTo(0, trip.from + (scrollFor(trip.to) - trip.from) * k * k * (3 - 2 * k));
+        // she waits outside until the new picture has opened
+        if (trip.t < 1.1) roam = at(trip.dir > 0 ? -14 : 114) - along - lag;
+      }
       const stand = along + lag + roam;
-      const goal = aim === null ? stand : (Math.min(88, Math.max(6, (aim / wide) * 100)) - 6) / 68;
+      const goal = trip ? (trip.inside ? (trip.t < 1.1 ? stand : along + lag) : at(trip.dir > 0 ? 114 : -14)) : aim === null ? stand : (Math.min(88, Math.max(6, (aim / wide) * 100)) - 6) / 68;
       const far = (Math.abs(goal - stand) * 0.68 * wide) / her; // in her own widths
       // start only for a real move (more so when she is busy waving or playing), stop when she is there
-      going = aim !== null && far > (going ? 0.06 : turn > 0 ? 0.9 : 0.35);
+      going = trip ? far > 0.06 : aim !== null && far > (going ? 0.06 : turn > 0 ? 0.9 : 0.35);
+      if (trip && !going) {
+        if (!trip.inside) {
+          trip.inside = true;
+          trip.from = window.scrollY;
+        } else if (trip.t > 1.9) trip = null;
+      } else if (!trip && edge && !going && far < 1) journey.go(edge);
       let stroll = 0;
       if (journey.reduced) {
         if (going) roam += goal - stand;
         else if (aim === null) roam = 0;
       } else if (turn <= 0.5) {
         if (going) {
-          const step = Math.min(far, dt * Math.min(4.5, Math.max(1.3, far * 1.3))) * Math.sign(goal - stand);
+          const step = Math.min(far, dt * Math.min(4.5, Math.max(trip ? 2.4 : 1.3, far * 1.3))) * Math.sign(goal - stand);
           stroll = step;
           roam += (step * her) / (0.68 * wide);
-        } else if (aim === null) roam *= Math.exp(-dt * 2.5);
+        } else if (aim === null && !trip) roam *= Math.exp(-dt * 2.5);
       }
       steps += stroll * 1.25;
 
       const atEnd = journey.target > LAST - 0.03 && journey.g > LAST - 0.03;
-      arrived = atEnd && !going ? arrived + dt : 0;
+      const busy = going || trip !== null;
+      arrived = atEnd && !busy ? arrived + dt : 0;
       const go = (v: number, on: boolean, up: number, down: number) =>
         journey.reduced ? (on ? 1 : 0) : Math.min(1, Math.max(0, v + (on ? dt / up : -dt / down)));
       if (journey.reduced) {
-        turn = sit = play = atEnd && !going ? 1 : 0;
+        turn = sit = play = atEnd && !busy ? 1 : 0;
         wave = 0;
         playT = 5;
       } else {
-        turn = go(turn, atEnd && !going ? arrived > 0.25 : sit > 0.35, 0.5, 0.25);
+        turn = go(turn, atEnd && !busy ? arrived > 0.25 : sit > 0.35, 0.5, 0.25);
         wave = go(wave, arrived > 0.6 && arrived < 3, 0.35, 0.3);
         sit = go(sit, arrived > 3.2, 0.7, 0.35);
         play = go(play, arrived > 3.9, 0.5, 0.2);
@@ -138,9 +176,9 @@ export default function Girl() {
       const catching = turn > 0.5 ? 0 : Math.min(1, Math.abs(wasAt) * 30);
 
       const delta = journey.target - journey.g;
-      if (Math.abs(delta) > 0.004) heading = Math.sign(delta);
-      else if (going) heading = Math.sign(goal - stand);
-      if (atEnd && !going && turn > 0.5) heading = 1;
+      if (going) heading = Math.sign(goal - stand) || heading;
+      else if (Math.abs(delta) > 0.004) heading = Math.sign(delta);
+      if (atEnd && !busy && turn > 0.5) heading = 1;
       face = journey.reduced ? heading : face + Math.max(-dt * 7, Math.min(dt * 7, heading - face));
 
       const phase = ((along + lag) * LAST * STRIDES_PER_WORK + steps) * Math.PI * 2;
@@ -213,6 +251,10 @@ export default function Girl() {
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
+      journey.go = () => {};
+      document.documentElement.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('wheel', takeOver);
+      window.removeEventListener('touchmove', takeOver);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);
