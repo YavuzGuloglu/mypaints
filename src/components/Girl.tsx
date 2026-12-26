@@ -7,7 +7,8 @@ import { GirlFront, Notes, type FrontHandle } from './GirlFront';
  * The little painter who walks through every work. Her steps are driven by the
  * scroll: she walks while the camera travels and rests while you look. At the
  * last work she turns to you, waves, sits down and plays; scroll back and she
- * gets up and walks home the way she came.
+ * gets up and walks home the way she came. She also follows you around the
+ * picture: she walks to the mouse, or to where you tap or drag sideways.
  */
 const STRIDES_PER_WORK = 3.5;
 
@@ -49,6 +50,43 @@ export default function Girl() {
     let face = 1; // 1 walks right, -1 walks back left
     let heading = 1;
     let lag = 0; // keeps her in place until she is back on her feet
+    let aim: number | null = null; // where the visitor points, in px from the left of the picture
+    let roam = 0; // how far she has strolled from her place on the journey (same unit as `along`)
+    let going = false;
+    let steps = 0;
+    let lastTarget = journey.target;
+
+    const point = (clientX: number) => {
+      const box = root.current?.parentElement?.getBoundingClientRect();
+      if (box) aim = clientX - box.left;
+    };
+    let mouseX: number | null = null;
+    let touch: { id: number; x: number; y: number; dragging: boolean } | null = null;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') {
+        if (mouseX !== null && Math.abs(e.clientX - mouseX) < 6) return;
+        if (mouseX !== null) point(e.clientX);
+        mouseX = e.clientX;
+      } else if (touch && e.pointerId === touch.id) {
+        const dx = Math.abs(e.clientX - touch.x);
+        if (dx > 10 && dx > Math.abs(e.clientY - touch.y)) touch.dragging = true;
+        if (touch.dragging) point(e.clientX);
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' && e.isPrimary) touch = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false };
+    };
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' || !touch || e.pointerId !== touch.id) return;
+      const tapped = Math.hypot(e.clientX - touch.x, e.clientY - touch.y) < 10;
+      if (tapped && !(e.target as Element | null)?.closest?.('a')) point(e.clientX);
+      touch = null;
+    };
+    const onCancel = () => (touch = null); // the finger is scrolling the page
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerdown', onDown, { passive: true });
+    window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('pointercancel', onCancel, { passive: true });
     const loop = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
@@ -56,16 +94,39 @@ export default function Girl() {
       const { i, f, mix, next } = segment(journey.g);
       const along = (i + f) / LAST;
 
+      // strolling after the visitor's mouse or finger; scrolling calls her back to the path
+      const wide = root.current?.parentElement?.clientWidth || 1;
+      const her = root.current?.clientWidth || 1;
+      if (Math.abs(journey.target - lastTarget) > 0.002) aim = null;
+      lastTarget = journey.target;
+      const stand = along + lag + roam;
+      const goal = aim === null ? stand : (Math.min(88, Math.max(6, (aim / wide) * 100)) - 6) / 68;
+      const far = (Math.abs(goal - stand) * 0.68 * wide) / her; // in her own widths
+      // start only for a real move (more so when she is busy waving or playing), stop when she is there
+      going = aim !== null && far > (going ? 0.06 : turn > 0 ? 0.9 : 0.35);
+      let stroll = 0;
+      if (journey.reduced) {
+        if (going) roam += goal - stand;
+        else if (aim === null) roam = 0;
+      } else if (turn <= 0.5) {
+        if (going) {
+          const step = Math.min(far, dt * Math.min(4.5, Math.max(1.3, far * 1.3))) * Math.sign(goal - stand);
+          stroll = step;
+          roam += (step * her) / (0.68 * wide);
+        } else if (aim === null) roam *= Math.exp(-dt * 2.5);
+      }
+      steps += stroll * 1.25;
+
       const atEnd = journey.target > LAST - 0.03 && journey.g > LAST - 0.03;
-      arrived = atEnd ? arrived + dt : 0;
+      arrived = atEnd && !going ? arrived + dt : 0;
       const go = (v: number, on: boolean, up: number, down: number) =>
         journey.reduced ? (on ? 1 : 0) : Math.min(1, Math.max(0, v + (on ? dt / up : -dt / down)));
       if (journey.reduced) {
-        turn = sit = play = atEnd ? 1 : 0;
+        turn = sit = play = atEnd && !going ? 1 : 0;
         wave = 0;
         playT = 5;
       } else {
-        turn = go(turn, atEnd ? arrived > 0.25 : sit > 0.35, 0.5, 0.25);
+        turn = go(turn, atEnd && !going ? arrived > 0.25 : sit > 0.35, 0.5, 0.25);
         wave = go(wave, arrived > 0.6 && arrived < 3, 0.35, 0.3);
         sit = go(sit, arrived > 3.2, 0.7, 0.35);
         play = go(play, arrived > 3.9, 0.5, 0.2);
@@ -73,16 +134,17 @@ export default function Girl() {
       }
       const wasAt = lag;
       lag = turn > 0.5 && !journey.reduced ? 1 - along : lag * Math.exp(-dt * 5);
-      const pos = along + lag;
+      const pos = along + lag + roam;
       const catching = turn > 0.5 ? 0 : Math.min(1, Math.abs(wasAt) * 30);
 
       const delta = journey.target - journey.g;
       if (Math.abs(delta) > 0.004) heading = Math.sign(delta);
-      if (atEnd) heading = 1;
+      else if (going) heading = Math.sign(goal - stand);
+      if (atEnd && !going && turn > 0.5) heading = 1;
       face = journey.reduced ? heading : face + Math.max(-dt * 7, Math.min(dt * 7, heading - face));
 
-      const phase = pos * LAST * STRIDES_PER_WORK * Math.PI * 2;
-      const walking = journey.reduced ? 0 : Math.max(catching, Math.min(1, Math.abs(delta) * 12) * (f > 0 && f < 1 ? 1 : 0.3));
+      const phase = ((along + lag) * LAST * STRIDES_PER_WORK + steps) * Math.PI * 2;
+      const walking = journey.reduced ? 0 : Math.max(catching, stroll ? 1 : 0, Math.min(1, Math.abs(delta) * 12) * (f > 0 && f < 1 ? 1 : 0.3));
       const s = Math.sin(phase);
       const c = Math.cos(phase);
       const amp = 24 * walking + 0;
@@ -149,7 +211,13 @@ export default function Girl() {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+    };
   }, []);
 
   return (

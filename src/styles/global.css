@@ -23,7 +23,7 @@ body {
 .track { position: relative; }
 
 /* ───── stage: the screen is the frame ───── */
-.stage { position: fixed; inset: 0; overflow: hidden; z-index: 1; }
+.stage { position: fixed; inset: 0; overflow: hidden; z-index: 1; touch-action: pan-y pinch-zoom; } /* sideways drags lead the girl */
 .opening {
   position: absolute;
   inset: var(--fw);
