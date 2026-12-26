@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { works, hangBox, SCENE_INDEX } from '../data/works';
+import { works, SCENE_INDEX } from '../data/works';
 import { bakeCanvasTexture, bakeNoiseTexture } from './bake';
 import { fragmentShader, vertexShader } from './shader';
 import { journey, segment } from './journey';
@@ -26,7 +26,6 @@ function usePhotos() {
         tex.colorSpace = THREE.NoColorSpace;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.anisotropy = 4;
-        tex.premultiplyAlpha = true; // clean edges on cut-outs
         ref.current[i] = tex;
       });
     });
@@ -64,8 +63,6 @@ function Painting({ lowPower }: { lowPower: boolean }) {
           uImgAspB: { value: 1 },
           uFitA: { value: 1 },
           uFitB: { value: 1 },
-          uHangA: { value: new THREE.Vector3() },
-          uHangB: { value: new THREE.Vector3() },
         },
       }),
     [textures],
@@ -100,11 +97,7 @@ function Painting({ lowPower }: { lowPower: boolean }) {
         const img = tex.image as { width: number; height: number };
         u[`uImgAsp${which}`].value = img.width / img.height;
       }
-      u[`uFit${which}`].value = w.hang ? 2 : w.fit === 'contain' ? 0 : 1;
-      if (w.hang) {
-        const box = hangBox(w.hang, u.uAspect.value);
-        u[`uHang${which}`].value.set(box.y, box.h, w.hang.wires);
-      }
+      u[`uFit${which}`].value = w.fit === 'contain' ? 0 : 1;
     };
     slot(i, 'A', f);
     slot(next, 'B', (f - 1) * 0.55);
